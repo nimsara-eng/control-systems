@@ -71,11 +71,34 @@
     return '<dl class="reads">' + items.map((it) => `<div class="${it.hot ? 'hot' : ''}"><dt>${it.k}</dt><dd>${it.v}${it.u ? `<small>${it.u}</small>` : ''}</dd></div>`).join('') + '</dl>';
   }
 
+  function friendly(msg) {
+    if (/Empty expression/.test(msg)) return 'it is empty.';
+    if (/Missing \)/.test(msg)) return 'a bracket is opened but never closed.';
+    if (/Unexpected "end"/.test(msg)) return 'it stops too early; something is missing at the end.';
+    const m = /Unexpected "(.)"/.exec(msg);
+    if (m) return `“${m[1]}” can’t go there. Use numbers, s, + − * ^ and brackets, e.g. s(s+1)(s+2).`;
+    if (/power expected/.test(msg)) return 'after ^ put a whole-number power, e.g. s^2.';
+    if (/division by a number/.test(msg)) return 'you can only divide by a plain number. Put the bottom part in the denominator box.';
+    return msg;
+  }
+  function parseOne(str, name) {
+    try { return M.parsePoly(str); } catch (e) { const er = new Error(name + ': ' + friendly(e.message)); er.field = name; throw er; }
+  }
   function parseTF(numStr, denStr) {
-    const num = M.parsePoly(numStr), den = M.parsePoly(denStr);
-    if (M.isZeroPoly(den)) throw new Error('Denominator cannot be zero.');
-    if (M.isZeroPoly(num)) throw new Error('Numerator cannot be zero.');
+    const num = parseOne(numStr, 'Numerator'), den = parseOne(denStr, 'Denominator');
+    if (M.isZeroPoly(den)) { const e = new Error('Denominator: it cannot be zero.'); e.field = 'Denominator'; throw e; }
+    if (M.isZeroPoly(num)) { const e = new Error('Numerator: it cannot be zero.'); e.field = 'Numerator'; throw e; }
     return M.tf(num, den);
+  }
+  /* show or clear an input error next to the fields, dim stale results */
+  function fieldError(scope, errEl, numIn, denIn, e) {
+    [numIn, denIn].forEach((i) => i && i.removeAttribute('aria-invalid'));
+    if (!e) { errEl.hidden = true; errEl.textContent = ''; scope.classList.remove('stale'); return; }
+    errEl.textContent = e.message + ' Showing the last valid result.';
+    errEl.hidden = false;
+    const bad = e.field === 'Numerator' ? numIn : e.field === 'Denominator' ? denIn : null;
+    if (bad) { bad.setAttribute('aria-invalid', 'true'); bad.setAttribute('aria-describedby', errEl.id); }
+    scope.classList.add('stale');
   }
   function tfTex(g, name) {
     return (name ? name + '=' : '') + '\\dfrac{' + M.polyTex(g.num) + '}{' + M.polyTex(g.den) + '}';
@@ -168,6 +191,6 @@
     return el.querySelector('.lab-body');
   }
 
-  CSD.ui = { store, esc, typeset, tex, h, knob, readouts, parseTF, tfTex, rootsTex, fillDiagrams, wrapTables, shuffle, labShell };
+  CSD.ui = { store, esc, typeset, tex, h, knob, readouts, parseTF, fieldError, tfTex, rootsTex, fillDiagrams, wrapTables, shuffle, labShell };
   CSD.labs = CSD.labs || {};
 })(typeof window !== 'undefined' ? window : globalThis);

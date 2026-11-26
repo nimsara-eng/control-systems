@@ -221,5 +221,25 @@
     };
   } });
 
+  /* first rung of the hint ladder: the method, not the answer */
+  const hints = {
+    'so-specs': String.raw`Match the denominator to \(s^2+2\zeta\omega_ns+\omega_n^2\): \(\omega_n\) is the square root of the constant term, then \(\zeta\) = (coefficient of s) ÷ \(2\omega_n\).`,
+    'zeta-os': String.raw`Write the overshoot as a fraction (e.g. 10% → 0.1) and use \(\zeta=-\ln(OS)/\sqrt{\pi^2+\ln^2(OS)}\).`,
+    'first-order': String.raw`Divide top and bottom by the pole value to get the form \(K/(\tau s+1)\).`,
+    'ess': 'Count the integrators (poles at s = 0) in G to get the type. Only one error constant gives a finite, non-zero error for this input.',
+    'routh-k': String.raw`Expand to \(s^3+as^2+bs+K\). The \(s^1\) row is \((ab-K)/a\); it must stay positive. At the limit the \(s^2\) row gives the auxiliary polynomial.`,
+    'rhp-count': 'Build the Routh array row by row and count the sign changes down the first column.',
+    'cl-dc': String.raw`At steady state \(s=0\): \(T(0)=\dfrac{G(0)}{1+G(0)H}\).`,
+    'rl-centroid': String.raw`\(\sigma_a=\dfrac{\sum\text{poles}-\sum\text{zeros}}{n-m}\); the first angle is \(180^\circ/(n-m)\).`,
+    'rl-break': String.raw`Write \(K=-s(s+a)(s+b)\), differentiate, set \(dK/ds=0\) and keep the root that lies between 0 and the first pole.`,
+    'rl-gain': String.raw`Magnitude condition: K = (distance from each pole to the point) multiplied together. Then \(\zeta=\cos\theta=|\sigma|/|s|\).`,
+    'bode-db': String.raw`\(|G(j\omega)|=K/\sqrt{\omega^2+a^2}\); convert with \(20\log_{10}\). Phase is \(-\tan^{-1}(\omega/a)\).`,
+    'pm': String.raw`Set \(|G(j\omega)|=1\): \(\omega\sqrt{\omega^2+a^2}=K\) is a quadratic in \(\omega^2\). Then \(PM=90^\circ-\tan^{-1}(\omega_{gc}/a)\).`,
+    'lead-alpha': String.raw`\(\alpha=\dfrac{1-\sin\phi_m}{1+\sin\phi_m}\); the new crossover is where \(|KG|=-10\log_{10}(1/\alpha)\) dB.`,
+    'zn': 'Ultimate-gain table: PI uses 0.45 Kcr and Pcr/1.2; PID uses 0.6 Kcr, 0.5 Pcr and 0.125 Pcr.',
+    'pi-place': String.raw`The closed loop is \(s^2+(a+K_p)s+K_i\). Match it to \(s^2+2\zeta\omega_ns+\omega_n^2\) term by term.`,
+    'kv': String.raw`\(K_v=\lim_{s\to0}sG(s)\): cancel the integrator and put s = 0 in what is left.`,
+  };
+  G.forEach((g) => { g.hint = hints[g.id]; });
   CSD.generators = G;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -54,8 +54,7 @@
 <div class="field"><label for="tf-d1">G₁ denominator</label><input type="text" id="tf-d1" value="s(s+1)"></div>
 <div class="field"><label for="tf-n2">G₂ / H numerator</label><input type="text" id="tf-n2" value="1"></div>
 <div class="field"><label for="tf-d2">G₂ / H denominator</label><input type="text" id="tf-d2" value="1"></div></div>
-<div class="row" style="margin-top:12px"><div class="seg" id="tf-op"><button data-op="fb" class="on">Feedback G₁/(1+G₁H)</button><button data-op="pfb">Positive feedback</button><button data-op="ser">Series G₁G₂</button><button data-op="par">Parallel G₁+G₂</button><button data-op="one">G₁ only</button></div></div>
-<p class="err" id="tf-err" hidden></p></div>
+<p class="err" id="tf-err" role="alert" hidden></p><div class="row" style="margin-top:12px"><div class="seg" id="tf-op"><button data-op="fb" class="on">Feedback G₁/(1+G₁H)</button><button data-op="pfb">Positive feedback</button><button data-op="ser">Series G₁G₂</button><button data-op="par">Parallel G₁+G₂</button><button data-op="one">G₁ only</button></div></div></div>
 <div class="panel" id="tf-out"></div>
 <div class="panel"><p class="small muted" style="margin:0 0 4px">Unit-step response of the result</p><div class="fig short" id="tf-step"></div></div>
 </div><div class="side"><div class="panel" id="tf-ec"></div><div class="panel" id="tf-pf"></div></div></div>`;
@@ -71,10 +70,12 @@
       });
       body.querySelectorAll('input').forEach((i) => i.addEventListener('change', run));
       function run() {
-        const err = body.querySelector('#tf-err'); err.hidden = true;
+        const err = body.querySelector('#tf-err');
+        const ins = ['#tf-n1', '#tf-d1', '#tf-n2', '#tf-d2'].map((q) => body.querySelector(q));
         let g1, g2;
-        try { g1 = ui.parseTF(body.querySelector('#tf-n1').value, body.querySelector('#tf-d1').value); g2 = ui.parseTF(body.querySelector('#tf-n2').value, body.querySelector('#tf-d2').value); }
-        catch (e) { err.textContent = e.message; err.hidden = false; return; }
+        try { g1 = ui.parseTF(ins[0].value, ins[1].value); } catch (e) { e.message = 'G₁ ' + e.message.charAt(0).toLowerCase() + e.message.slice(1); ui.fieldError(body, err, ins[0], ins[1], e); return; }
+        try { g2 = ui.parseTF(ins[2].value, ins[3].value); } catch (e) { e.message = 'G₂/H ' + e.message.charAt(0).toLowerCase() + e.message.slice(1); ui.fieldError(body, err, ins[2], ins[3], e); return; }
+        ui.fieldError(body, err, ins[0], ins[1], null); ins.forEach((i) => i.removeAttribute('aria-invalid'));
         let r;
         if (st.op === 'fb') r = M.tfFeedback(g1, g2, -1);
         else if (st.op === 'pfb') r = M.tfFeedback(g1, g2, +1);

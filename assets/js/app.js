@@ -41,16 +41,18 @@
     const nl = nextLesson();
     const stats = units.map(unitStats);
     const overall = Math.round(stats.reduce((s, x) => s + x.ready, 0) / units.length);
+    const ctaHtml = (nl ? `<a class="btn red" href="#${nl.id}">${isDone(allLessons[0].id) ? 'Continue' : 'Start'}: ${esc(nl.title)}</a>` : '<a class="btn red" href="#exam-questions">All lessons done: do exam questions</a>') + '<a class="btn ghost" href="#drill">Quick drill</a>';
     main.innerHTML = `
 <section class="band"><div class="wrap hero">
   <div class="scope">
     <div class="scope-head"><h1>Control Systems Design</h1><span class="muted">EC5301 · every topic, lab and formula you need for the exam</span></div>
-    <div class="panel scope" id="home-scope"></div>
+    <div class="cta cta-top">${ctaHtml}</div>
+    <div class="panel scope"><p class="scope-cap">Live: the unit-step response of a second-order system. Drag ζ and ωn; overshoot depends only on ζ.</p><div id="home-scope" class="scope"></div></div>
   </div>
   <div class="strips">
     <h2>Exam readiness <span class="muted" style="font-weight:500">${overall}%</span></h2>
     ${units.map((u, i) => `<a class="strip" href="#unit-${u.n}"><span class="num">${u.n}</span><span class="t">${esc(u.title)}</span><span class="pct">${stats[i].ready}%</span><span class="s">${u.lo} · ${stats[i].done}/${stats[i].total} lessons${stats[i].q.t ? ` · quiz ${stats[i].q.r}/${stats[i].q.t}` : ''}</span><span class="meter${stats[i].ready < 40 ? ' red' : ''}"><i style="width:${stats[i].ready}%"></i></span></a>`).join('')}
-    <div class="cta">${nl ? `<a class="btn red" href="#${nl.id}">Continue: ${esc(nl.title)}</a>` : '<a class="btn red" href="#exam-questions">All lessons done: do exam questions</a>'}<a class="btn ghost" href="#drill">Quick drill</a></div>
+    <div class="cta">${ctaHtml}</div>
   </div>
 </div></section>
 <section class="band" style="background:var(--panel)"><div class="wrap grid2">
@@ -118,7 +120,24 @@
     main.querySelectorAll('[data-quiz]').forEach((b) => b.addEventListener('click', () => { quizState.filter = +b.dataset.quiz; quizState.round = null; location.hash = 'quiz'; }));
     main.querySelectorAll('[data-drill]').forEach((b) => b.addEventListener('click', () => { drillState.filter = 'u' + b.dataset.drill; drillState.cur = null; location.hash = 'drill'; }));
     if (focusId) requestAnimationFrame(() => { const e = document.getElementById('L-' + focusId); if (e) e.scrollIntoView(); });
+    if ('IntersectionObserver' in root) {
+      if (lessonSpy) lessonSpy.disconnect();
+      lessonSpy = new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          if (!en.isIntersecting) return;
+          const id = en.target.id.slice(2);
+          main.querySelectorAll('.toc a').forEach((a) => {
+            const on = a.dataset.l === id;
+            a.classList.toggle('here', on);
+            if (on) { a.setAttribute('aria-current', 'true'); if (a.parentElement.scrollWidth > a.parentElement.clientWidth) a.parentElement.scrollTo({ left: a.offsetLeft - 8, behavior: 'smooth' }); }
+            else a.removeAttribute('aria-current');
+          });
+        });
+      }, { rootMargin: '-35% 0px -60% 0px' });
+      main.querySelectorAll('.lesson').forEach((l) => lessonSpy.observe(l));
+    }
   };
+  let lessonSpy = null;
 
   V.labs = function () {
     main.innerHTML = `<section class="band"><div class="wrap"><div class="page-head"><h1>Labs</h1><p>Interactive tools that compute everything the exam asks you to do by hand. Use them to check your working, not to replace it.</p></div>
@@ -182,13 +201,13 @@ ${R.wrong.length ? `<h3 style="margin:0">Missed</h3><ul class="clean">${R.wrong.
     box.querySelectorAll('.opt').forEach((b) => b.addEventListener('click', () => {
       if (box.querySelector('.opt.right')) return;
       const ok = +b.dataset.i === 0;
-      box.querySelectorAll('.opt').forEach((x) => { if (+x.dataset.i === 0) x.classList.add('right'); });
-      if (!ok) b.classList.add('wrong');
+      box.querySelectorAll('.opt').forEach((x) => { if (+x.dataset.i === 0) { x.classList.add('right'); x.insertAdjacentHTML('beforeend', '<span class="mark">✓ Correct answer</span>'); } x.setAttribute('aria-disabled', 'true'); });
+      if (!ok) { b.classList.add('wrong'); b.insertAdjacentHTML('beforeend', '<span class="mark">✗ Your answer</span>'); }
       if (ok) R.right++; else R.wrong.push(q);
       const st = S.get('quiz.u' + q.u, { r: 0, t: 0 });
       S.set('quiz.u' + q.u, { r: st.r + (ok ? 1 : 0), t: st.t + 1 });
       const fb = box.querySelector('#qz-fb');
-      fb.innerHTML = `<div class="feedback ${ok ? 'right' : 'wrong'}"><b>${ok ? 'Correct.' : 'Not quite.'}</b> ${q.why}</div><div class="row" style="margin-top:12px"><button id="qz-next">${R.k + 1 < R.qs.length ? 'Next question' : 'See result'}</button></div>`;
+      fb.innerHTML = `<div class="feedback ${ok ? 'right' : 'wrong'}" role="status"><b>${ok ? 'Correct.' : 'Not quite.'}</b> ${ok ? '' : 'The answer is ' + q.a[0] + '. '}${q.why}</div><div class="row" style="margin-top:12px"><button id="qz-next">${R.k + 1 < R.qs.length ? 'Next question' : 'See result'}</button></div>`;
       ui.typeset(fb);
       const nb = fb.querySelector('#qz-next'); nb.focus();
       nb.addEventListener('click', () => { R.k++; renderQ(); });
@@ -216,7 +235,7 @@ ${R.wrong.length ? `<h3 style="margin:0">Missed</h3><ul class="clean">${R.wrong.
     for (let i = 0; i < 30; i++) {
       const g = pool[Math.floor(Math.random() * pool.length)];
       const p = g.make();
-      if (p) return { ...p, g };
+      if (p) return { ...p, g, hint: p.hint || g.hint };
     }
     return null;
   }
@@ -229,7 +248,7 @@ ${R.wrong.length ? `<h3 style="margin:0">Missed</h3><ul class="clean">${R.wrong.
     box.innerHTML = `<div class="qcard"><div class="row" style="justify-content:space-between"><span class="muted small">Unit ${p.g.u} · ${esc(p.g.topic)}</span><span class="small">Session record <b>${stats.r}/${stats.t}</b></span></div>
 <div class="qtext">${p.q}</div>
 <form id="dr-form" class="ansrow" autocomplete="off">${p.fields.map((fl, i) => `<div class="field"><label for="dr-a${i}">${esc(fl.label)}${fl.unit ? ' (' + esc(fl.unit) + ')' : ''}</label><input type="text" inputmode="decimal" id="dr-a${i}"><span class="hint" id="dr-h${i}"></span></div>`).join('')}
-<div class="row"><button type="submit">Check</button><button type="button" class="ghost" id="dr-show">Show working</button><button type="button" class="ghost" id="dr-new">New problem</button></div></form>
+<div class="row"><button type="submit">Check</button>${p.hint ? '<button type="button" class="ghost" id="dr-hint">Hint</button>' : ''}<button type="button" class="ghost" id="dr-show">Show working</button><button type="button" class="ghost" id="dr-new">New problem</button></div></form>
 <div id="dr-sol"></div></div>`;
     const form = box.querySelector('#dr-form');
     let counted = false;
@@ -243,7 +262,7 @@ ${R.wrong.length ? `<h3 style="margin:0">Missed</h3><ul class="clean">${R.wrong.
         let ok;
         if (fl.int) ok = Number.isFinite(v) && Math.round(v) === Math.round(fl.ans) && Math.abs(v - Math.round(v)) < 1e-9;
         else ok = Number.isFinite(v) && (Math.abs(v - fl.ans) <= (fl.tol || 0.02) * Math.max(Math.abs(fl.ans), 1e-9) || Math.abs(v - fl.ans) <= (fl.abs || 0));
-        hint.innerHTML = ok ? '<span class="ans-ok">Correct</span>' : `<span class="ans-bad">${raw ? 'Not yet' : 'Enter a number'}</span>`;
+        hint.innerHTML = ok ? '<span class="ans-ok">✓ Correct</span>' : `<span class="ans-bad">${raw ? '✗ Not yet' + (p.hint ? ': try the hint' : '') : 'Enter a number'}</span>`;
         if (!ok) allOk = false;
       });
       if (!counted) {
@@ -263,6 +282,12 @@ ${R.wrong.length ? `<h3 style="margin:0">Missed</h3><ul class="clean">${R.wrong.
       showSol(false);
     });
     box.querySelector('#dr-new').addEventListener('click', () => { drillState.cur = null; renderDrill(); });
+    const hb = box.querySelector('#dr-hint');
+    if (hb) hb.addEventListener('click', () => {
+      const sol = box.querySelector('#dr-sol');
+      if (!sol.innerHTML) { sol.innerHTML = `<div class="feedback" role="status"><b>Hint.</b> ${p.hint}</div>`; ui.typeset(sol); }
+      hb.disabled = true;
+    });
     ui.typeset(box);
     const first = box.querySelector('#dr-a0'); if (first && document.activeElement === document.body) first.focus({ preventScroll: true });
   }
@@ -364,10 +389,14 @@ ${CSD.examQs.map((q) => `<article class="examq" id="Q-${q.id}"><div class="row" 
       const need = ((target - ca) / 60) * 100;
       const passCA = ca >= 14;
       const needPass = Math.max(35, ((40 - ca) / 60) * 100);
+      const reach = need <= 100;
       main.querySelector('#gc-out').innerHTML = `<p class="muted" style="margin:0">To reach ${target}% overall you need</p>
-<div class="big">${need > 100 ? '&gt;100' : Math.max(0, need).toFixed(0)}<small>% in the final paper</small></div>
-<p style="margin:10px 0 6px">Continuous assessment so far: <b>${ca.toFixed(1)} / 40</b> ${passCA ? '<span class="status">CA requirement met (≥ 14)</span>' : '<span class="status bad">Below the 14/40 CA minimum</span>'}</p>
-<p class="small" style="margin:0">Minimum just to pass: ${needPass.toFixed(0)}% in the paper (at least 35% of the exam, i.e. 21/60, and 40% overall).${need > 100 ? ' The target is out of reach with these CA marks; raise lab and test scores first.' : ''}</p>`;
+<div class="big">${reach ? Math.max(0, need).toFixed(0) : '&gt;100'}<small>% in the final paper</small></div>
+<p style="margin:10px 0 4px">Continuous assessment so far: <b class="nowrap">${ca.toFixed(1)} / 40</b></p>
+<p style="margin:0 0 8px">${passCA ? '<span class="status">CA minimum met (14/40)</span>' : '<span class="status bad">Below the 14/40 CA minimum</span>'}</p>
+<p class="small" style="margin:0">${passCA
+  ? `To pass you need at least ${needPass.toFixed(0)}% in the paper (the exam minimum is 35%, i.e. 21/60, and the module needs 40% overall).`
+  : 'Under the module rules you cannot pass with continuous assessment below 14/40, whatever the exam mark. Talk to your lecturer about raising lab or test marks.'}${passCA && !reach ? ' Your target is out of reach with these CA marks; aim for the highest grade the paper can still give you.' : ''}</p>`;
     };
     const clamp = (v) => (Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0);
     ['#gc-t', '#gc-l', '#gc-g'].forEach((s) => main.querySelector(s).addEventListener('input', calc));

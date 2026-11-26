@@ -87,11 +87,11 @@
 <div class="field"><label for="bd-n">Numerator</label><input type="text" id="bd-n" value="2" spellcheck="false" autocomplete="off"></div>
 <div class="field"><label for="bd-d">Denominator</label><input type="text" id="bd-d" value="s(s+1)(s+2)" spellcheck="false" autocomplete="off"></div>
 <div class="field"><label for="bd-t">Time delay T (s)</label><input type="number" id="bd-t" value="0" min="0" step="0.05"></div></div>
-<div class="presets" id="bd-pre" style="margin-top:10px"></div><p class="err" id="bd-err" hidden></p></div>
+<p class="err" id="bd-err" role="alert" hidden></p><div class="presets" id="bd-pre" style="margin-top:10px"></div></div>
 <div class="panel o2"><div class="fig" id="bd-mag" aria-label="Bode magnitude"></div><div class="fig short" id="bd-ph" aria-label="Bode phase" style="margin-top:6px"></div>
 <div class="legend"><span><i></i>exact</span><span><i class="dash"></i>asymptotes</span><span><i class="alt"></i>gain crossover / PM</span><span><i class="accent"></i>phase crossover / GM</span></div></div>
 <div class="panel"><h3 style="margin-top:0">Sketching table</h3><div id="bd-table"></div></div>
-</div><div class="side"><div class="panel o3" id="bd-reads"></div>
+</div><div class="side"><div class="panel o3" id="bd-reads" aria-live="polite"></div>
 <div class="panel"><h3 style="margin-top:0">Remember</h3><ul class="clean small">
 <li>PM is read at the gain crossover (0 dB); GM at the phase crossover (−180°).</li>
 <li>For a minimum-phase loop, stable ⇔ GM &gt; 0 dB and PM &gt; 0°.</li>
@@ -104,9 +104,9 @@
       const phPlot = CSD.Plot.create(body.querySelector('#bd-ph'), { xlog: true, xlabel: 'frequency ω (rad/s)', ylabel: 'phase (°)', onHover: (x) => hoverPh(phPlot)(x) });
       [nIn, dIn, tIn].forEach((i) => { i.addEventListener('change', run); i.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); }); });
       function run() {
-        err.hidden = true;
         let g;
-        try { g = ui.parseTF(nIn.value, dIn.value); } catch (e) { err.textContent = e.message; err.hidden = false; return; }
+        try { g = ui.parseTF(nIn.value, dIn.value); } catch (e) { ui.fieldError(body, err, nIn, dIn, e); return; }
+        ui.fieldError(body, err, nIn, dIn, null);
         const T = Math.max(0, parseFloat(tIn.value) || 0);
         const res = drawBode(magPlot, phPlot, [{ g, delay: T, asym: true }]);
         const m = res[0].m;

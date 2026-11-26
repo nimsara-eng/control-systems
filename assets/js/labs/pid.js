@@ -33,12 +33,12 @@
       body.innerHTML = `<div class="lab"><div class="main">
 <div class="panel o1"><div class="fig" id="pd-y" aria-label="Closed-loop output"></div>
 <div class="legend"><span><i class="accent"></i>output y(t)</span><span><i class="muted"></i>reference</span><span><i class="alt"></i>without the controller change (ghost)</span></div></div>
-<div id="pd-reads" class="o3"></div>
+<div id="pd-reads" class="o3" aria-live="polite"></div>
 <div class="panel"><div class="fig short" id="pd-u" aria-label="Control effort"></div><div class="legend"><span><i></i>control effort u(t)</span><span>A tall spike at t = 0 is derivative kick (D acting on the reference step).</span></div></div>
 </div><div class="side">
 <div class="panel o4"><div class="field"><label for="pd-plant">Plant G(s)</label><select id="pd-plant"></select></div>
 <div class="fields" id="pd-custom" style="margin-top:10px" hidden><div class="field"><label for="pd-n">Numerator</label><input type="text" id="pd-n" value="1"></div><div class="field"><label for="pd-d">Denominator</label><input type="text" id="pd-d" value="(s+1)^2"></div></div>
-<p class="err" id="pd-err" hidden></p></div>
+<p class="err" id="pd-err" role="alert" hidden></p></div>
 <div class="panel o2" id="pd-knobs"></div>
 <div class="panel"><label class="check"><input type="checkbox" id="pd-dist"> Add a step load disturbance (size 0.5) halfway</label>
 <label class="check"><input type="checkbox" id="pd-ghost" checked> Keep a ghost of the last response</label></div>
@@ -79,12 +79,13 @@
       }
       function choosePlant() {
         const v = sel.value;
-        const err = body.querySelector('#pd-err'); err.hidden = true;
+        const err = body.querySelector('#pd-err'), nIn = body.querySelector('#pd-n'), dIn = body.querySelector('#pd-d');
+        ui.fieldError(body, err, nIn, dIn, null);
         body.querySelector('#pd-custom').hidden = v !== 'custom';
         let p, K = [1, 0.5, 0.1], max = [20, 20, 10];
         if (v === 'custom') {
-          try { p = ui.parseTF(body.querySelector('#pd-n').value, body.querySelector('#pd-d').value); } catch (e) { err.textContent = e.message; err.hidden = false; return; }
-          if (M.pdeg(p.num) >= M.pdeg(p.den)) { err.textContent = 'Use a strictly proper plant (numerator degree < denominator degree).'; err.hidden = false; return; }
+          try { p = ui.parseTF(nIn.value, dIn.value); } catch (e) { ui.fieldError(body, err, nIn, dIn, e); return; }
+          if (M.pdeg(p.num) >= M.pdeg(p.den)) { ui.fieldError(body, err, nIn, dIn, { message: 'Numerator: its power of s must be lower than the denominator’s (a strictly proper plant).', field: 'Numerator' }); return; }
         } else {
           const pr = plants[+v];
           p = ui.parseTF(pr.n, pr.d); K = pr.K; max = pr.max;
@@ -104,7 +105,7 @@
         z.innerHTML = `<h3 style="margin-top:0">Ziegler–Nichols</h3>
 <p class="small">Under P control the loop oscillates at ${ui.tex('K_{cr}=' + f(u.Kcr, 4))}, ${ui.tex('\\omega=' + f(u.wcr, 4))} rad/s, so ${ui.tex('P_{cr}=' + f(u.Pcr, 4))} s.</p>
 <div class="scroll"><table class="data"><thead><tr><th>Type</th><th>Kp</th><th>Ti</th><th>Td</th><th></th></tr></thead><tbody>
-${['P', 'PI', 'PID'].map((k) => `<tr><td>${k}</td><td>${f(t[k].Kp)}</td><td>${Number.isFinite(t[k].Ti) ? f(t[k].Ti) : '∞'}</td><td>${f(t[k].Td)}</td><td><button class="ghost" data-k="${k}" style="min-height:34px">Apply</button></td></tr>`).join('')}
+${['P', 'PI', 'PID'].map((k) => `<tr><td>${k}</td><td>${f(t[k].Kp)}</td><td>${Number.isFinite(t[k].Ti) ? f(t[k].Ti) : '∞'}</td><td>${f(t[k].Td)}</td><td><button class="ghost" data-k="${k}" >Apply</button></td></tr>`).join('')}
 </tbody></table></div>`;
         z.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
           const r = t[b.dataset.k];

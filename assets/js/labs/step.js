@@ -76,7 +76,7 @@
       const body = ui.labShell(el, this);
       body.innerHTML = `<div class="lab"><div class="main">
 <div class="panel o1"><div class="fig" id="st-plot" aria-label="Step response"></div><div class="legend"><span><i class="accent"></i>y(t) for a unit step</span><span><i class="alt"></i>±2% band</span></div></div>
-<div id="st-reads" class="o3"></div>
+<div id="st-reads" class="o3" aria-live="polite"></div>
 <div class="panel"><h3 style="margin-top:0">What to notice</h3><ul class="clean small">
 <li>%OS depends <b>only</b> on ζ. Move ωn: the overshoot stays the same, the time axis stretches.</li>
 <li>Ts depends on the real part ζωn. The poles sitting on a vertical line all settle in the same time.</li>
@@ -126,7 +126,7 @@
   /* compact scope for the home screen */
   CSD.mountScope = function (el) {
     el.innerHTML = `<div class="fig" id="hs-plot" aria-label="Live step response"></div>
-<div class="knobs" id="hs-knobs"></div><div id="hs-reads"></div>`;
+<div class="knobs" id="hs-knobs"></div><div id="hs-reads" aria-live="polite"></div>`;
     const plot = CSD.Plot.create(el.querySelector('#hs-plot'), { xlabel: 'time (s)', ylabel: 'y(t)', onHover: (x) => {
       const d = plot.last; if (!d) return null;
       const yv = CSD.Plot.interpAt(d.t, d.y, x);

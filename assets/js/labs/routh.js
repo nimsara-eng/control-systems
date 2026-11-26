@@ -33,7 +33,7 @@
 <div class="panel o2" id="rh-k"></div>
 <div class="panel" id="rh-table"></div>
 </div><div class="side">
-<div class="panel o3" id="rh-verdict"></div>
+<div class="panel o3" id="rh-verdict" aria-live="polite"></div>
 <div class="panel"><h3 style="margin-top:0">How to read it</h3><ul class="clean small">
 <li>Each sign change down the first column = one right half-plane root.</li>
 <li><b>ε</b> marks a zero in the first column replaced by a small positive number.</li>

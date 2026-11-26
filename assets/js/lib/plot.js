@@ -40,7 +40,8 @@
     el.classList.add('fig');
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('role', 'img');
-    if (opts.title) svg.setAttribute('aria-label', opts.title);
+    const lbl = opts.title || el.getAttribute('aria-label');
+    if (lbl) { svg.setAttribute('aria-label', lbl); el.removeAttribute('aria-label'); }
     el.appendChild(svg);
     const readout = document.createElement('div');
     readout.className = 'readout';

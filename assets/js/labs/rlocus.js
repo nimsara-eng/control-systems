@@ -90,13 +90,13 @@
 <div class="panel o1"><div class="fields">
 <div class="field"><label for="rl-n">Numerator N(s)</label><input type="text" id="rl-n" value="1" spellcheck="false" autocomplete="off"></div>
 <div class="field"><label for="rl-d">Denominator D(s)</label><input type="text" id="rl-d" value="s(s+1)(s+2)" spellcheck="false" autocomplete="off"></div></div>
-<div class="presets" id="rl-pre" style="margin-top:10px"></div><p class="err" id="rl-err" hidden></p></div>
+<p class="err" id="rl-err" role="alert" hidden></p><div class="presets" id="rl-pre" style="margin-top:10px"></div></div>
 <div class="panel o2"><div class="fig tall" id="rl-plot" aria-label="Root locus"></div>
 <div class="legend"><span><i></i>locus</span><span><i class="dash"></i>asymptotes</span><span><i class="accent"></i>closed-loop poles at K</span><span><i class="alt"></i>breakaway, jω crossing, ζ line</span></div>
 <div id="rl-k" style="margin-top:8px"></div><p class="small muted" style="margin:0">Click on the locus to read K there.</p></div>
 <div class="panel"><h3 style="margin-top:0">The sketching rules, worked</h3><div id="rl-rules"></div></div>
 </div><div class="side">
-<div class="panel o3" id="rl-reads"></div>
+<div class="panel o3" id="rl-reads" aria-live="polite"></div>
 <div class="panel"><h3 style="margin-top:0">Gain for a damping ratio</h3>
 <div class="row"><label for="rl-z">ζ =</label><input type="number" id="rl-z" value="0.5" min="0.01" max="0.99" step="0.05" style="width:7em"></div>
 <div id="rl-zout" class="small" style="margin-top:8px"></div></div>
@@ -128,10 +128,10 @@
       body.querySelector('#rl-z').addEventListener('input', (e) => { const z = parseFloat(e.target.value); if (z > 0 && z < 1) { st.zeta = z; update(); } });
 
       function compute() {
-        err.hidden = true;
         let g;
-        try { g = ui.parseTF(nIn.value, dIn.value); } catch (e) { err.textContent = e.message; err.hidden = false; return; }
-        if (M.pdeg(g.num) > M.pdeg(g.den)) { err.textContent = 'Use a proper G(s)H(s): numerator degree ≤ denominator degree.'; err.hidden = false; return; }
+        try { g = ui.parseTF(nIn.value, dIn.value); } catch (e) { ui.fieldError(body, err, nIn, dIn, e); return; }
+        if (M.pdeg(g.num) > M.pdeg(g.den)) { ui.fieldError(body, err, nIn, dIn, { message: 'The numerator has a higher power of s than the denominator; root locus needs a proper G(s)H(s).', field: 'Numerator' }); return; }
+        ui.fieldError(body, err, nIn, dIn, null);
         if (M.ptrim(g.num)[0] / M.ptrim(g.den)[0] < 0) { err.textContent = 'Leading coefficients have opposite signs; this lab draws the K > 0 locus of the form shown, so results follow the 0° locus convention. Flip the sign to get the usual 180° locus.'; err.hidden = false; }
         st.num = g.num; st.den = g.den;
         st.rl = M.rootLocus(g.num, g.den);
@@ -170,7 +170,7 @@
         const zo = body.querySelector('#rl-zout');
         if (!hits.length) zo.innerHTML = `The locus does not meet the ζ = ${st.zeta} line for K > 0.`;
         else {
-          zo.innerHTML = hits.map((h, i) => `<div class="row" style="margin-bottom:6px"><span>${ui.tex('s=' + M.fmtC(h.s, 4).replace(/−/g, '-') + ',\\ K=' + ftx(h.K))}</span><button class="ghost" data-k="${h.K}" style="min-height:36px">Use</button></div>`).join('');
+          zo.innerHTML = hits.map((h, i) => `<div class="row" style="margin-bottom:6px"><span>${ui.tex('s=' + M.fmtC(h.s, 4).replace(/−/g, '-') + ',\\ K=' + ftx(h.K))}</span><button class="ghost" data-k="${h.K}">Use</button></div>`).join('');
           zo.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { st.K = +b.dataset.k; syncK(); }));
         }
       }

@@ -37,7 +37,7 @@
 <div class="lab"><div class="main">
 <div class="panel o2" id="dz-figs"></div>
 <div class="panel"><h3 style="margin-top:0">Design steps</h3><div id="dz-steps"></div></div>
-</div><div class="side"><div class="panel o1" id="dz-inputs"></div><div class="panel o3" id="dz-result"></div></div></div>`;
+</div><div class="side"><div class="panel o1" id="dz-inputs"></div><div class="panel o3" id="dz-result" aria-live="polite"></div></div></div>`;
       const st = { mode: 'lead' };
       const modeEl = body.querySelector('#dz-mode');
       modeEl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.mode = b.dataset.m; setup(); });
@@ -54,7 +54,7 @@
 <div class="field"><label for="dz-wn">ωn (rad/s)</label><input type="number" id="dz-wn" value="${p0.wn}" step="0.5" min="0.1"></div>
 <div class="field"><label for="dz-meth">Zero placement</label><select id="dz-meth"><option value="bisector">Bisector method</option><option value="below">Zero below the desired pole</option><option value="custom">Zero at a chosen point</option></select></div>
 <div class="field" id="dz-zc-f" hidden><label for="dz-zc">Zero at s = −</label><input type="number" id="dz-zc" value="1" step="0.1" min="0.01"></div></div>
-<div class="presets" id="dz-pre" style="margin-top:10px"></div><p class="err" id="dz-err" hidden></p>`;
+<p class="err" id="dz-err" role="alert" hidden></p><div class="presets" id="dz-pre" style="margin-top:10px"></div>`;
         } else {
           inp.innerHTML = `<h3 style="margin-top:0">Plant and specs</h3><div class="fields">
 <div class="field"><label for="dz-n">Numerator</label><input type="text" id="dz-n" value="${p0.n}"></div>
@@ -62,7 +62,7 @@
 <div class="field"><label for="dz-kv" id="dz-kvl">Required error constant</label><input type="number" id="dz-kv" value="${p0.kv}" step="any" min="0.001"><span class="hint" id="dz-kvh"></span></div>
 <div class="field"><label for="dz-pm">Required PM (°)</label><input type="number" id="dz-pm" value="${p0.pm}" step="1" min="5" max="85"></div>
 <div class="field"><label for="dz-ex">Safety angle (°)</label><input type="number" id="dz-ex" value="${p0.ex}" step="1" min="0" max="25"></div></div>
-<div class="presets" id="dz-pre" style="margin-top:10px"></div><p class="err" id="dz-err" hidden></p>`;
+<p class="err" id="dz-err" role="alert" hidden></p><div class="presets" id="dz-pre" style="margin-top:10px"></div>`;
         }
         const pre = inp.querySelector('#dz-pre');
         pre.innerHTML = presets[st.mode].map((p, i) => `<button class="ghost" data-i="${i}">${ui.esc(p.name)}</button>`).join('');
@@ -107,9 +107,10 @@
 
       function run() {
         const inp = body.querySelector('#dz-inputs'), err = inp.querySelector('#dz-err');
-        err.hidden = true;
+        const nIn = inp.querySelector('#dz-n'), dIn = inp.querySelector('#dz-d');
         let g;
-        try { g = ui.parseTF(inp.querySelector('#dz-n').value, inp.querySelector('#dz-d').value); } catch (e) { err.textContent = e.message; err.hidden = false; return; }
+        try { g = ui.parseTF(nIn.value, dIn.value); } catch (e) { ui.fieldError(body, err, nIn, dIn, e); return; }
+        ui.fieldError(body, err, nIn, dIn, null);
         if (st.mode === 'rl') return runRL(g, inp, err);
         const ec = M.errorConstants(g);
         const cName = ec.type === 0 ? 'K_p' : ec.type === 1 ? 'K_v' : 'K_a';
